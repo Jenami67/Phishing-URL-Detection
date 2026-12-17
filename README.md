@@ -1,276 +1,519 @@
-# A beginner’s guide to our Chrome phishing detector
+# Chrome Extension Development for Our AI-Based Phishing URL Detection Project
 
-Imagine opening a page that looks exactly like a familiar sign-in screen. The logo looks right, but the website address is unfamiliar. How could our browser help us decide whether to enter a password?
+Let's start from absolute zero. We'll assume no previous knowledge of Chrome extension development and gradually build the actual extension for our **AI-Based Phishing URL Detection project**.
 
-Our project combines a Chrome extension with a trained model. The extension gathers information about the page and displays the result. A Python service runs our trained model on the same computer.
+We'll learn using this approach.
+
+**Concept → Mechanism → Connections → Example → Experiment → Implementation**
 
 ## 1. What is a Chrome extension?
 
-A Chrome extension is a small program that adds a feature to the browser. A translation extension can translate a paragraph. A password manager can fill a sign-in form. Our extension can warn us about a possible phishing page.
+A Chrome extension is a small application that runs inside the Google Chrome browser and adds new functionality to it.
 
-**Phishing** is an attempt to trick someone into revealing sensitive information, such as a password or payment details. One common example is a fake sign-in page that imitates a trusted website.
+We've probably already used several extensions.
 
-## 2. What tools do we use?
+| Extension | What it does |
+|---|---|
+| Google Translate | Translates webpages |
+| AdBlock | Blocks advertisements |
+| Grammarly | Checks our writing |
+| Bitwarden | Manages passwords |
+| **Our extension** | Detects phishing websites |
 
-| Tool | What it does in our project |
-| --- | --- |
-| HTML | Defines what appears in the popup, such as a heading and a result |
-| CSS | Controls the layout, colors and spacing |
-| JavaScript | Reads the website address, requests a scan and displays the result |
-| JSON | Represents settings and messages as named values |
-| Python | Prepares the input and runs our trained model |
-| Flask | Lets our extension send requests to the Python program |
+An extension can interact with Chrome and, with appropriate permissions, the websites we visit.
 
-The browser part uses plain HTML, CSS and JavaScript. We can build a simple popup before connecting it to Python.
+For example, it can:
 
-## 3. What does the user see?
+- Read the current website's URL.
+- Capture a screenshot of the visible webpage.
+- Detect when we open a new website.
+- Communicate with a Python server.
+- Display warning messages.
+- Add elements to webpages.
+- Store settings locally.
 
-Our design has two places to show information.
+These are almost everything we need for our project.
 
-- **Toolbar popup** — Clicking the extension icon opens a small window. It can show the website address, scan result and a **Scan again** button.
-- **In-page warning** — If a scan detects a possible phishing attempt, a message can appear inside the open webpage while the popup is closed.
+## 2. What programming languages do we need?
 
-For example, our warning might look like this.
+The good news is that developing a Chrome extension is very similar to developing a website.
 
-> **Possible phishing page**  
-> The website address does not match the brand we recognized.  
-> Avoid entering passwords or payment details.
+| Technology | Responsibility | Required? |
+|---|---|---|
+| HTML | Structure and elements | Yes, for our popup |
+| CSS | Appearance and design | Yes, for styling |
+| JavaScript | Logic and functionality | Yes |
+| JSON | Extension configuration | Yes |
+| Python | Machine learning and backend | For our project |
+| Flask | Communication with Python | For our project |
+| React | Advanced UI development | No |
+| Database | Storing data | No, initially |
 
-A prediction can be wrong. Even a low-risk result cannot guarantee that a website is safe.
+We'll use **pure HTML, CSS and JavaScript** for our extension.
 
-## 4. What does each file do?
+We don't need React, Angular, Node.js or complicated development frameworks.
 
-Chrome loads an extension from a folder. The first four examples below work together as a small **address viewer**. The last two files explain how automatic scanning and warnings fit into the full design.
+## 3. How does a Chrome extension work?
 
-### 4.1. `manifest.json` tells Chrome how to load the extension
+Imagine that we visit a website and click the extension icon in Chrome's toolbar.
 
-Chrome reads this configuration file to find the extension’s name, permissions and popup.
+A small window appears. This window is called a **Popup**.
+
+Inside our popup, we eventually want to display something like this.
+
+> 🛡️ **AI Phishing Detector**
+>
+> **Website:** example.com
+>
+> 🟢 Likely Legitimate
+>
+> Phishing probability: 3%
+>
+> Brand verification: Matched
+>
+> Detection method: URL + Logo
+>
+> **[ Scan Again ]**
+>
+> Automatic detection: Enabled
+
+Or, when a suspicious website is detected:
+
+> 🛡️ **AI Phishing Detector**
+>
+> 🔴 **Potential Phishing Website**
+>
+> Phishing probability: 97%
+>
+> Brand verification: Mismatch
+>
+> Do not enter passwords or banking information.
+>
+> **[ Leave Website ]**
+
+These are illustrative results. Eventually, our trained machine learning model will provide the actual predictions.
+
+## 4. What files make up a Chrome extension?
+
+A Chrome extension is basically a folder containing several files.
+
+Our final extension will have approximately this structure.
+
+```text
+PhishingDetector/
+│
+├── manifest.json
+├── popup.html
+├── popup.css
+├── popup.js
+├── background.js
+├── content.js
+│
+└── icons/
+    ├── icon16.png
+    ├── icon48.png
+    └── icon128.png
+```
+
+Let's understand each file individually.
+
+### 4.1. manifest.json — The identity card
+
+This is the most important file.
+
+It tells Chrome:
+
+- What the extension is called.
+- Which version it is.
+- What permissions it needs.
+- Which files it should execute.
+- What happens when the user clicks its icon.
+
+Every Chrome extension requires a manifest file.
+
+Here is a simple example.
 
 ```json
 {
   "manifest_version": 3,
-  "name": "Website Address Viewer",
+  "name": "AI Phishing Detector",
   "version": "1.0",
-  "permissions": ["activeTab"],
+  "description": "Detects suspicious websites",
+
+  "permissions": [
+    "activeTab"
+  ],
+
   "action": {
     "default_popup": "popup.html"
   }
 }
 ```
 
-- `manifest_version` tells Chrome which extension format we use.
-- `version` is the release number of our own extension.
-- `activeTab` gives temporary access to the current tab when the user clicks our extension icon.
-- `default_popup` names the page Chrome opens after that click.
+Let's translate it into human language.
 
-This example supports a manual check. Automatic scanning requires additional configuration and permissions.
+| Code | Meaning |
+|---|---|
+| `manifest_version: 3` | Use Chrome's Manifest V3 architecture |
+| `name` | Extension name |
+| `version` | Our application's version |
+| `description` | What our extension does |
+| `permissions` | What Chrome allows us to access |
+| `activeTab` | Temporarily access the current tab after user interaction |
+| `default_popup` | Open this HTML file when clicked |
 
-### 4.2. `popup.html` defines the popup
+[Manifest V3](https://developer.chrome.com/docs/extensions/get-started/tutorial/hello-world) is the architecture we'll use. This simple manifest covers the popup. Automatic scanning and content scripts require additional configuration.
 
-The popup is a small HTML page. The paragraph starts with “Reading the address…” and has an ID so JavaScript can find it.
+### 4.2. popup.html — The structure
+
+This file defines what the user sees when clicking the extension.
+
+For example:
 
 ```html
-<!doctype html>
-<html lang="en">
-  <head>
-    <meta charset="utf-8">
-    <title>Website Address Viewer</title>
+<!DOCTYPE html>
+<html>
+<head>
     <link rel="stylesheet" href="popup.css">
-    <script src="popup.js" defer></script>
-  </head>
-  <body>
-    <h1>Current website</h1>
-    <p id="website">Reading the address…</p>
-  </body>
+</head>
+
+<body>
+
+    <h2>AI Phishing Detector</h2>
+
+    <p id="website">Loading...</p>
+
+    <button id="scan">
+        Scan Website
+    </button>
+
+    <script src="popup.js"></script>
+
+</body>
 </html>
 ```
 
-### 4.3. `popup.css` controls the appearance
+This creates three main elements:
 
-These rules give the popup a dark background and allow long addresses to wrap onto another line.
+- A title.
+- A paragraph displaying the website.
+- A scanning button.
+
+### 4.3. popup.css — The appearance
+
+CSS controls colors, sizes, spacing, fonts and other visual properties.
 
 ```css
 body {
-  width: 300px;
-  padding: 16px;
-  background: #18212c;
-  color: #edf2fa;
-  font: 16px/1.5 system-ui;
+    width: 320px;
+    background: #171c24;
+    color: white;
+    padding: 20px;
 }
 
-h1 {
-  font-size: 19px;
-}
-
-#website {
-  overflow-wrap: anywhere;
+button {
+    background: #38796b;
+    color: white;
+    border-radius: 8px;
+    padding: 12px;
 }
 ```
 
-### 4.4. `popup.js` asks Chrome for the current address
+### 4.4. popup.js — The logic
 
-A **URL** is the address of a page, such as `https://example.com/help`. Chrome provides functions that extensions can call to get information about browser tabs. Together, these functions are part of the Chrome Extension API.
+This is where things become interesting.
+
+JavaScript allows our extension to communicate with Chrome.
+
+For example:
 
 ```javascript
-async function showAddress() {
-  const output = document.getElementById("website");
+async function getWebsite() {
 
-  try {
     const [tab] = await chrome.tabs.query({
-      active: true,
-      currentWindow: true
+        active: true,
+        currentWindow: true
     });
 
-    if (tab?.url && /^https?:/i.test(tab.url)) {
-      output.textContent = tab.url;
-    } else {
-      output.textContent = "Open a regular website and try again.";
-    }
-  } catch {
-    output.textContent = "Could not read the address.";
-  }
+    document.getElementById("website")
+        .textContent = tab.url;
+
 }
 
-showAddress();
+getWebsite();
 ```
 
-Here is what happens when the popup opens.
+This code reads the current webpage's address and displays it inside our popup. The scan button is only a visual example at this point.
 
-1. `getElementById("website")` finds the paragraph we created in the HTML.
-2. `chrome.tabs.query` asks Chrome for the selected tab in the current window.
-3. `await` pauses this function until Chrome replies. Chrome returns a list, and `[tab]` takes the first item.
-4. The code checks whether the address starts with `http:` or `https:`.
-5. `textContent` replaces the paragraph’s text with the address or a short message.
+Let's understand it slowly.
 
-### 4.5. `background.js` coordinates scans
+#### What is `chrome`?
 
-The popup closes when we click outside it. How can our extension still respond when a new page loads?
+Chrome provides a JavaScript object called `chrome` containing special functions that extensions can use.
 
-Chrome can run a **service worker**, a JavaScript file that responds to events. In our design, we call it `background.js`. Chrome can wake it when an event occurs and stop it when it becomes idle.
+We call these functions the **Chrome Extension APIs**.
 
-For example, when a page finishes loading, the worker can request a scan. If the result is suspicious, it can send a message to the content script in that tab.
+For example:
 
-### 4.6. Does `content.js` inject content into the open webpage?
+| API | Function |
+|---|---|
+| `chrome.tabs` | Interact with browser tabs |
+| `chrome.storage` | Save and retrieve information |
+| `chrome.runtime` | Manage extension communication |
+| `chrome.action` | Control the toolbar icon |
+| `chrome.scripting` | Execute permitted scripts on webpages |
+| `chrome.webNavigation` | Monitor navigation events |
 
-**Yes.** With the appropriate permissions, Chrome can run our content script inside an open webpage. The script can then add a visible element, such as a warning banner, to that page.
+Think of it like the Windows API for applications running on Windows.
 
-There are two separate actions here.
+#### What does `chrome.tabs.query()` mean?
 
-1. **Chrome injects the script.** Chrome runs our JavaScript file in a permitted page. Running the file alone does not necessarily change anything visible.
-2. **The script adds the warning.** Our code creates an HTML element and inserts it into the page’s live structure. This structure is called the **Document Object Model**, or **DOM**.
+It means:
 
-Imagine a page with a logo and a sign-in form. Our content script can place a warning above them. The original logo and form are still there.
-
-Here is a simplified example of the code that runs when the worker sends a warning message.
+> Hey Chrome, give me information about the tabs that meet my conditions.
 
 ```javascript
-chrome.runtime.onMessage.addListener((message) => {
-  if (message.type !== "SHOW_WARNING") return;
-  if (document.getElementById("phishing-warning")) return;
-
-  const banner = document.createElement("div");
-  banner.id = "phishing-warning";
-  banner.setAttribute("role", "alert");
-  banner.textContent = "Possible phishing page. Avoid entering passwords.";
-  banner.style.background = "#842323";
-  banner.style.color = "white";
-  banner.style.padding = "16px";
-
-  document.body.prepend(banner);
-});
+{
+    active: true,
+    currentWindow: true
+}
 ```
 
-The key line is **`document.body.prepend(banner)`**. It inserts the new element at the beginning of the webpage’s body. Until that line runs, the banner exists only in memory.
+These are our conditions.
 
-The change affects the page displayed in our tab. The files on the website’s server stay unchanged. Reloading the page removes the inserted banner unless our extension adds it again.
+- `active: true` means the currently selected tab.
+- `currentWindow: true` means the current Chrome window.
 
-The page can also change or remove elements in its DOM. For that reason, our design keeps the scan result available in the extension popup too.
+Chrome returns a list of tabs. The first tab's information may look like this:
 
-The example above needs a registered content script and a worker that sends the message. The four-file address viewer runs independently.
+```json
+{
+    "id": 125,
+    "title": "Google",
+    "url": "https://www.google.com/",
+    "active": true,
+    "windowId": 1
+}
+```
 
-## 5. How do the parts communicate?
+We can then access individual properties.
 
-Follow a single scan through our design.
+```javascript
+tab.url
+```
+
+Returns:
+
+```text
+https://www.google.com/
+```
+
+The [`activeTab` permission](https://developer.chrome.com/docs/extensions/develop/concepts/activeTab) gives us temporary access to this information when the user invokes the extension.
+
+### 4.5. background.js — The background worker
+
+Imagine that the user never clicks our extension icon.
+
+How can we automatically detect phishing websites?
+
+This is where the **Service Worker** comes into play.
+
+In Manifest V3, a service worker responds to events even when the popup is closed. Chrome can suspend it when it is idle and wake it when needed.
+
+For example:
+
+- A website finishes loading.
+- The user switches tabs.
+- The extension receives a message.
+- The user changes a setting.
+
+For our phishing project, it will coordinate automatic detection.
+
+### 4.6. content.js — Interaction with webpages
+
+Suppose our AI determines that a website is dangerous.
+
+We want to display a large warning directly inside the webpage, even if the extension popup is closed.
+
+**Does this mean that `content.js` injects content into the open webpage?**
+
+Yes. With the appropriate permissions, Chrome runs our [content script](https://developer.chrome.com/docs/extensions/develop/concepts/content-scripts) in the open webpage. The script can then add a new HTML element, such as a warning banner, to that page.
+
+Imagine a website with a logo and a login form. We want our warning to appear above them. When our service worker sends a warning message, our content script could run these lines:
+
+```javascript
+const warning = document.createElement("div");
+warning.textContent = "Possible phishing website. Do not enter passwords.";
+document.body.prepend(warning);
+```
+
+Let's look at what each line does.
+
+1. `createElement("div")` creates an empty HTML element in memory.
+2. `textContent` puts our warning message inside it.
+3. **`document.body.prepend(warning)`** inserts the element at the beginning of the open webpage's body. This is the line that makes the warning part of the page.
+
+The browser's live representation of the page is called the **Document Object Model (DOM)**. Our script changes the DOM in our tab. The original files on the website's server stay unchanged. Reloading the page removes the warning unless our extension adds it again.
+
+A content script can:
+
+- Display warning dialogs.
+- Add buttons.
+- Read permitted webpage elements.
+- Communicate with the service worker.
+
+## 5. How do these components communicate?
+
+This is the internal architecture of our future extension.
 
 ```mermaid
-sequenceDiagram
-    participant P as Popup
-    participant W as Service worker
-    participant A as Python service
-    participant C as Content script
-    P->>W: Request a scan
-    W->>A: Send the URL and available screenshot
-    A->>A: Run our trained model
-    A-->>W: Return the result
-    W-->>P: Show the result if open
-    opt Possible phishing
-        W->>C: Send SHOW_WARNING
-        C->>C: Add a banner to the page
-    end
+flowchart TD
+    A["Google Chrome"] --> B["manifest.json"]
+    B --> C["Popup"]
+    B --> D["Service Worker"]
+    B --> E["Content Script"]
+
+    C --> F["popup.html"]
+    C --> G["popup.css"]
+    C --> H["popup.js"]
+
+    H <-->|Messages| D
+    D <-->|Messages| E
+    E <--> I["Current Webpage"]
+    D <-->|HTTP requests| J["Python Flask API"]
 ```
 
-For an automatic scan, a browser event starts the process at the service worker. The popup can stay closed.
+The most important distinction to remember is:
 
-## 6. What does our trained model use?
+| Component | Responsibility |
+|---|---|
+| Popup | Communicates with the user |
+| Service Worker | Coordinates operations |
+| Content Script | Interacts with the webpage |
+| Flask API | Connects the extension to our AI |
 
-Our Python service looks at two kinds of information.
+## 6. How will our AI phishing project work?
 
-| Input | What we can learn from it |
-| --- | --- |
-| Website address | How long is it? How many dots or digits does it contain? |
-| Screenshot of the visible page | Is there a recognizable logo? Does the website’s domain match that brand? |
+According to our project report, we have two major applications.
 
-A **feature** is a piece of information our model can use. For example, the hostname in `https://shop.example.com/help` is `shop.example.com`. It contains two dots. Counting them gives us one feature. That count alone tells us very little about safety.
+### Application 1 — Chrome extension
 
-Our Python service prepares the features in the same way they were prepared during training. It then runs **our trained model** and returns the prediction. The Chrome extension handles the browser interaction and displays the result.
+Developed using JavaScript.
 
-Screenshots and URLs can contain private information. Our design keeps processing on the same computer and avoids saving raw screenshots or full addresses in logs.
+Responsible for collecting information and displaying results.
 
-## 7. How does JavaScript talk to Python?
+### Application 2 — Machine learning backend
 
-An **API** is a set of ways for one program to ask another program to do something. Our Python service uses Flask to receive requests and send replies.
+Developed using Python.
 
-For example, we could use `http://127.0.0.1:5000/predict`.
+Responsible for extracting features, recognizing logos and predicting phishing websites.
+
+The complete architecture will look like this.
+
+```mermaid
+flowchart TD
+    A["User visits a website"] --> B["Chrome Extension"]
+
+    B --> C["Read URL"]
+    B --> D["Capture screenshot"]
+
+    C --> E["Local Flask API"]
+    D --> E
+
+    E --> F["URL Feature Extraction"]
+    E --> G["Logo Recognition"]
+
+    G --> H["Brand and Domain Matching"]
+
+    F --> I["Our Trained Model"]
+    H --> I
+
+    I --> J{"Prediction"}
+
+    J -->|Likely legitimate| K["Display result"]
+    J -->|Phishing| L["Display warning"]
+
+    E -->|Service unavailable| M["Unable to analyze"]
+```
+
+Our trained model will run in Python.
+
+The extension only needs to know how to communicate with Python and display the prediction.
+
+## 7. How can JavaScript communicate with Python?
+
+This is probably the most important concept in the entire project.
+
+We use something called an **API**.
+
+Imagine that we run a Python application on our computer at this address:
+
+```text
+http://127.0.0.1:5000
+```
 
 | Part | Meaning |
-| --- | --- |
-| `127.0.0.1` | The computer running Chrome |
-| `5000` | The port where our example Flask service listens |
-| `/predict` | The endpoint that accepts scan requests |
+|---|---|
+| `http` | Communication protocol |
+| `127.0.0.1` | Our own computer |
+| `5000` | TCP port |
+| `/predict` | Prediction endpoint |
 
-Here is a simplified example showing only the address field. A full scan also includes the screenshot.
+Our extension sends an HTTP request to:
+
+```text
+http://127.0.0.1:5000/predict
+```
+
+### Step 1 — JavaScript sends information
+
+For a simplified URL-only example:
 
 ```json
 {
-  "url": "https://example.com/"
+    "url": "https://www.google.com/"
 }
 ```
 
-An example reply might look like this.
+### Step 2 — Python analyzes the information
+
+Python extracts the features and passes them to our trained model.
+
+### Step 3 — Python returns a response
+
+An illustrative response could be:
 
 ```json
 {
-  "prediction": "likely_legitimate",
-  "phishing_probability": 0.03
+    "prediction": "legitimate",
+    "phishing_probability": 0.03,
+    "detection_mode": "url_only"
 }
 ```
 
-The popup could display **Estimated phishing probability — 3%**. This number is an illustration. If the service cannot complete a scan, the popup should say **Unable to analyze**.
+### Step 4 — JavaScript displays the result
 
-## 8. How to load an extension in Chrome
+🟢 **Likely Legitimate — 3% phishing probability**
 
-1. Save the extension files in one folder with `manifest.json` directly inside it.
-2. Open Chrome on a desktop or laptop.
-3. Enter `chrome://extensions/` in the address bar and press Enter.
-4. Turn on **Developer mode**.
+This communication happens through HTTP requests using JSON data.
+
+Our complete version will also support screenshots and brand verification. We'll keep processing local and avoid collecting credentials or storing sensitive screenshots.
+
+## 8. How to install a Chrome extension for development
+
+1. Place the extension files in a folder with `manifest.json` directly inside it.
+2. Open Google Chrome on a desktop or laptop.
+3. Enter `chrome://extensions/` in the address bar.
+4. Enable **Developer mode** in the upper-right corner.
 5. Click **Load unpacked**.
 6. Select the folder containing `manifest.json`.
-7. Open the **Extensions** menu in the toolbar and pin the extension.
-8. Visit [example.com](https://example.com/) and click the extension icon to open its popup.
-9. After editing the files, return to `chrome://extensions/`, click **Reload** on the extension card and refresh the test webpage.
+7. Click the puzzle-piece icon in Chrome's toolbar and pin the extension.
+8. Open a website and click the extension icon.
 
-## 9. Our project in three steps
+## 9. Our development roadmap
 
-1. **Read** — Our extension collects the webpage address and, when permitted, a screenshot.
-2. **Analyze** — Our local Python service runs our trained model.
-3. **Display** — Our extension shows the result and adds a warning to the page if needed.
+| Step | What we'll do |
+|---|---|
+| 1. Build the popup | Display the current website's address. |
+| 2. Connect to Python | Send the page information and receive a prediction from our trained model. |
+| 3. Display the result | Show the result in the popup and warn the user on suspicious pages. |
